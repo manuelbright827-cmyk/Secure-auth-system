@@ -64,6 +64,15 @@ test('password sign-in shows verification before opening the pharmacy', () => {
     assert.match(read('frontend/style.css'), /\.pharmacy-page:not\(\.session-verified\) > \*/);
 });
 
+test('sign-in is pharmacy-branded and its animation respects reduced motion', () => {
+    const loginPage = read('frontend/index.html');
+    const styles = read('frontend/style.css');
+    assert.match(loginPage, /<title>PharmacyDesk \| Sign In<\/title>/);
+    assert.match(loginPage, /<h1>PharmacyDesk<\/h1>/);
+    assert.match(styles, /@keyframes pharmacy-cross-drift/);
+    assert.match(styles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.login-container::before/);
+});
+
 test('frontend permissions match pharmacy roles and restrict admin pages', () => {
     const source = read('frontend/pharmacy.js');
     const match = source.match(/const permissions = (\{[\s\S]*?\n\});/);

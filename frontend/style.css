@@ -1868,6 +1868,9 @@ h1 {
 
 /* Match sign-in and account recovery screens to the pharmacy workspace palette. */
 .login-container {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     background:
         radial-gradient(ellipse 42rem 32rem at 0% 2%, rgba(177, 231, 208, .42), transparent 72%),
         radial-gradient(ellipse 38rem 30rem at 100% 24%, rgba(202, 235, 219, .48), transparent 72%),
@@ -1875,13 +1878,50 @@ h1 {
     background-attachment: fixed;
 }
 
+.login-container::before,
+.login-container::after {
+    position: absolute;
+    z-index: 0;
+    color: rgba(15, 126, 101, .12);
+    content: "+";
+    font-size: clamp(76px, 12vw, 128px);
+    font-weight: 400;
+    line-height: 1;
+    pointer-events: none;
+    animation: pharmacy-cross-drift 9s ease-in-out infinite;
+}
+.login-container::before {
+    top: 12%;
+    left: 12%;
+}
+.login-container::after {
+    right: 12%;
+    bottom: 10%;
+    color: rgba(15, 126, 101, .09);
+    font-size: clamp(96px, 15vw, 156px);
+    animation-delay: -4s;
+    animation-duration: 12s;
+    animation-direction: reverse;
+}
+
 .login-card {
     position: relative;
+    z-index: 1;
     overflow: hidden;
     border: 1px solid #e3ece9;
     border-radius: 18px;
     box-shadow: 0 24px 65px rgba(24, 66, 62, .12), 0 3px 10px rgba(31, 48, 75, .04);
     color: #19363c;
+    animation: pharmacy-card-enter .55s cubic-bezier(.2, .75, .25, 1) both;
+}
+
+@keyframes pharmacy-cross-drift {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(-8deg); }
+    50% { transform: translate3d(9px, -16px, 0) rotate(8deg); }
+}
+@keyframes pharmacy-card-enter {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 .login-card::before {
@@ -1932,6 +1972,14 @@ h1 {
     background: linear-gradient(135deg, rgba(245, 250, 248, .85), rgba(255, 255, 255, .5));
 }
 .login-card .security-notice p { color: #71878a; }
+
+@media (prefers-reduced-motion: reduce) {
+    .login-container::before,
+    .login-container::after,
+    .login-card {
+        animation: none;
+    }
+}
 
 @media (max-width: 480px) {
     .login-card { border-radius: 15px; }
