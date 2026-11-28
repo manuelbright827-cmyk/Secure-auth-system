@@ -70,6 +70,8 @@ test('sign-in is pharmacy-branded and its animation respects reduced motion', ()
     assert.match(loginPage, /<title>PharmacyDesk \| Sign In<\/title>/);
     assert.match(loginPage, /<h1>PharmacyDesk<\/h1>/);
     assert.match(styles, /@keyframes pharmacy-cross-drift/);
+    assert.match(styles, /@keyframes pharmacy-background-drift/);
+    assert.match(styles, /@keyframes pharmacy-accent-shimmer/);
     assert.match(styles, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.login-container::before/);
 });
 
