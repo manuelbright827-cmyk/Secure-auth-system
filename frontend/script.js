@@ -71,7 +71,7 @@ if (loginForm) {
             message.className = 'message success';
 
             setTimeout(() => {
-                window.location.href = 'pharmacy.html';
+                window.location.replace('two-factor.html');
             }, 700);
 
         } catch (error) {
@@ -177,7 +177,7 @@ if (setupForm && twoFactorForm) {
                 setupCode.disabled = true;
                 setupForm.querySelector('button[type="submit"]').disabled = true;
                 setTimeout(() => {
-                    window.location.href = 'pharmacy.html';
+                    window.location.replace('pharmacy.html');
                 }, 900);
             }
         } catch (error) {
@@ -205,7 +205,7 @@ if (setupForm && twoFactorForm) {
                 verificationCode.disabled = true;
                 twoFactorForm.querySelector('button[type="submit"]').disabled = true;
                 setTimeout(() => {
-                    window.location.href = 'pharmacy.html';
+                    window.location.replace('pharmacy.html');
                 }, 700);
             }
         } catch (error) {

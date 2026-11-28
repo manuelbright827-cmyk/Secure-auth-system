@@ -47,16 +47,19 @@ test('all pharmacy pages exist and navigate through the shared page shell', () =
     }
 });
 
-test('password sign-in opens the pharmacy before authenticator verification', () => {
+test('password sign-in shows verification before opening the pharmacy', () => {
     const loginScript = read('frontend/script.js');
     const pharmacyScript = read('frontend/pharmacy.js');
-    const pharmacyHtml = read('frontend/pharmacy.html');
+    const verificationPage = read('frontend/two-factor.html');
     const accountDashboard = read('frontend/dashboard.html');
-    assert.match(loginScript, /window\.location\.href = 'pharmacy\.html'/);
-    assert.doesNotMatch(loginScript, /window\.location\.href = 'two-factor\.html'/);
-    assert.match(pharmacyScript, /showPharmacyTwoFactor/);
+    const loginHandler = loginScript.split('if (setupForm && twoFactorForm)')[0];
+    assert.match(loginHandler, /window\.location\.replace\('two-factor\.html'\)/);
+    assert.doesNotMatch(loginHandler, /pharmacy\.html/);
     assert.match(pharmacyScript, /data\.pendingTwoFactor/);
-    assert.match(pharmacyHtml, /id="pharmacyTwoFactor"/);
+    assert.match(pharmacyScript, /location\.replace\('two-factor\.html'\)/);
+    assert.match(verificationPage, /id="twoFactorForm"/);
+    assert.match(verificationPage, /PHARMACY DESK/);
+    assert.match(loginScript, /window\.location\.replace\('pharmacy\.html'\)/);
     assert.match(accountDashboard, /window\.location\.replace\('pharmacy\.html'\)/);
 });
 

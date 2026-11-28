@@ -19,90 +19,6 @@ const formatMoney = (n) => moneyFormat.format(Number(n) || 0);
 const formatDate = (v) => { if (!v) return '—'; const d = new Date(v); return Number.isNaN(d.getTime()) ? String(v) : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(d); };
 function status(message, tone = '') { const el = $('pageStatus'); if (!el) return; el.textContent = message; el.className = `pharmacy-status${tone ? ` is-${tone}` : ''}`; }
 
-async function showPharmacyTwoFactor() {
-  const panel = $('pharmacyTwoFactor');
-  const message = $('pharmacyTwoFactorMessage');
-  const setupPanel = $('pharmacySetupPanel');
-  const setupForm = $('pharmacySetupForm');
-  const verifyForm = $('pharmacyVerifyForm');
-  const setupCode = $('pharmacySetupCode');
-  const verifyCode = $('pharmacyVerificationCode');
-  if (!panel) return;
-
-  panel.hidden = false;
-  status('Complete authenticator verification to enter the pharmacy.');
-
-  for (const input of [setupCode, verifyCode]) {
-    input?.addEventListener('input', () => {
-      input.value = input.value.replace(/\D/g, '').slice(0, 6);
-    });
-  }
-
-  try {
-    const statusResponse = await fetch('/api/auth/2fa/status', { credentials: 'include' });
-    const statusData = await statusResponse.json();
-    if (!statusResponse.ok) {
-      message.textContent = statusData.message || 'Please sign in again.';
-      message.className = 'message error';
-      return;
-    }
-
-    if (statusData.configured) {
-      verifyForm.hidden = false;
-    } else {
-      const setupResponse = await fetch('/api/auth/2fa/setup', {
-        method: 'POST',
-        credentials: 'include'
-      });
-      const setup = await setupResponse.json();
-      if (!setupResponse.ok) {
-        message.textContent = setup.message || 'Could not start authenticator setup.';
-        message.className = 'message error';
-        return;
-      }
-      $('pharmacyAuthenticatorSecret').textContent = setup.secret;
-      if (setup.qrCode?.startsWith('data:image/png;base64,')) {
-        $('pharmacyAuthenticatorQr').src = setup.qrCode;
-      }
-      setupPanel.hidden = false;
-    }
-  } catch {
-    message.textContent = 'Unable to connect to the server.';
-    message.className = 'message error';
-  }
-
-  setupForm?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    await submitPharmacyTwoFactor('/api/auth/2fa/verify-setup', setupCode.value.trim(), message);
-  });
-  verifyForm?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    await submitPharmacyTwoFactor('/api/auth/2fa/verify', verifyCode.value.trim(), message);
-  });
-}
-
-async function submitPharmacyTwoFactor(url, code, message) {
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ code })
-    });
-    const data = await response.json();
-    if (!response.ok) {
-      message.textContent = data.message || 'Verification failed.';
-      message.className = 'message error';
-      return;
-    }
-    message.textContent = data.message || 'Verification successful.';
-    message.className = 'message success';
-    setTimeout(() => location.replace('pharmacy.html'), 500);
-  } catch {
-    message.textContent = 'Unable to connect to the server.';
-    message.className = 'message error';
-  }
-}
 function td(value, className = '') { const el = document.createElement('td'); if (value instanceof Node) el.append(value); else el.textContent = value ?? '—'; if (className) el.className = className; return el; }
 function row(table, values) { const tr = document.createElement('tr'); values.forEach(v => tr.append(v instanceof HTMLTableCellElement ? v : td(v))); table.append(tr); return tr; }
 function empty(table, columns, message) { if (!table) return; const tr = document.createElement('tr'); const cell = td(message, 'empty-state'); cell.colSpan = columns; tr.append(cell); table.replaceChildren(tr); }
@@ -205,7 +121,7 @@ async function init() {
   try {
     const response = await fetch('/api/auth/me', { credentials: 'include' }); const data = await response.json().catch(() => ({})); if (!response.ok || !data.user) { location.replace('index.html'); return; }
     if (data.pendingTwoFactor) {
-      await showPharmacyTwoFactor();
+      location.replace('two-factor.html');
       return;
     }
     user = data.user; const role = user.role; const allowed = permissions[role] || [];

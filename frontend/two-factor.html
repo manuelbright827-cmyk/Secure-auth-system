@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Two-Factor Authentication</title>
+    <title>Verify Sign-In | PharmacyDesk</title>
 
     <link rel="stylesheet" href="style.css">
 </head>
@@ -16,10 +16,11 @@
         <section class="login-card">
 
             <div class="logo">
-                <span>🔐</span>
+                <span aria-hidden="true">+</span>
             </div>
 
-            <h1>Two-Factor Authentication</h1>
+            <p class="eyebrow">PHARMACY DESK</p>
+            <h1>Verify your sign-in</h1>
 
             <p class="subtitle" id="twoFactorSubtitle">
                 Complete authenticator setup or enter your verification code.
@@ -28,12 +29,16 @@
 
             <section id="setupPanel" hidden>
                 <p class="setup-instructions">
-                    In your authenticator app, add an account manually using the key below.
-                    Choose time-based codes (TOTP), then enter the 6-digit code shown by the app.
+                    Scan this code with Google Authenticator or another compatible app. Then enter the 6-digit code it shows.
                 </p>
 
+                <div class="authenticator-qr-frame">
+                    <img id="authenticatorQr" class="authenticator-qr" alt="Authenticator setup QR code" width="320" height="320" hidden>
+                    <p id="qrFallbackMessage" class="qr-fallback-message" hidden>QR code could not be displayed. Add an account manually with the key below.</p>
+                </div>
+
                 <div class="authenticator-key">
-                    <span>Account key</span>
+                    <span>Manual setup key</span>
                     <code id="authenticatorSecret"></code>
                     <button type="button" id="copySecret" class="secondary-button">Copy key</button>
                 </div>
@@ -81,8 +86,7 @@
             <div class="security-notice">
                 <span>🛡️</span>
                 <p>
-                    Two-factor authentication helps protect your account
-                    even if your password is compromised.
+                    Your pharmacy account is protected with two-step verification.
                 </p>
             </div>
 
