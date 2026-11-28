@@ -1996,7 +1996,7 @@ h1 {
     display: grid;
     place-items: center;
     padding: 24px;
-    background: rgba(16, 48, 52, 0.72);
+    background: rgba(24, 66, 62, 0.72);
     backdrop-filter: blur(8px);
 }
 .pharmacy-two-factor[hidden] { display: none; }
@@ -2011,7 +2011,12 @@ h1 {
     box-shadow: 0 24px 70px rgba(15, 48, 52, 0.28);
     text-align: center;
 }
-.pharmacy-two-factor-card .logo { margin: 0 auto 12px; }
+.pharmacy-two-factor-card .logo {
+    margin: 0 auto 12px;
+    border: 1px solid #d5eee4;
+    background: linear-gradient(145deg, #effbf5, #e2f5ed);
+    color: #087d70;
+}
 .pharmacy-two-factor-card .eyebrow { margin-bottom: 8px; }
 .pharmacy-two-factor-card h2 { margin: 0 0 12px; color: #19363c; }
 .pharmacy-two-factor-card form { margin-top: 18px; text-align: left; }
@@ -2024,6 +2029,26 @@ h1 {
     border: 1px solid #d4dfdd;
     border-radius: 8px;
     font-size: 16px;
+}
+.pharmacy-two-factor-card form input:focus {
+    border-color: #46a990;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(24, 154, 124, 0.13);
+}
+.pharmacy-two-factor-card .login-button {
+    border-radius: 9px;
+    background: linear-gradient(135deg, #15977e, #087565);
+    box-shadow: 0 5px 12px rgba(10, 119, 99, 0.16);
+}
+.pharmacy-two-factor-card .login-button:hover {
+    background: linear-gradient(135deg, #108a74, #066958);
+}
+.pharmacy-two-factor-card .authenticator-key {
+    border-color: #dcefe8;
+    background: linear-gradient(135deg, #fbfdfc, #f4faf7);
+}
+.pharmacy-two-factor-card .authenticator-qr {
+    border-color: #dcefe8;
 }
 .pharmacy-two-factor-card .authenticator-qr-frame { min-height: 320px; }
 @media (max-width: 600px) {
