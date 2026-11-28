@@ -60,7 +60,8 @@ test('password sign-in shows verification before opening the pharmacy', () => {
     assert.match(verificationPage, /id="twoFactorForm"/);
     assert.match(verificationPage, /PHARMACY DESK/);
     assert.match(loginScript, /window\.location\.replace\('pharmacy\.html'\)/);
-    assert.match(accountDashboard, /window\.location\.replace\('pharmacy\.html'\)/);
+    assert.match(accountDashboard, /data\.pendingTwoFactor \? 'two-factor\.html' : 'pharmacy\.html'/);
+    assert.match(read('frontend/style.css'), /\.pharmacy-page:not\(\.session-verified\) > \*/);
 });
 
 test('frontend permissions match pharmacy roles and restrict admin pages', () => {

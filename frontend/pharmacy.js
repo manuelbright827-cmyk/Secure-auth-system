@@ -151,7 +151,11 @@ async function init() {
     if (page === 'users.html') await loadAdmin();
     if (page === 'backup.html') await loadBackups();
     status(`Signed in as ${user.email}. Your ${role} workspace is ready.`, 'success');
-  } catch (e) { status(e.message, 'error'); }
+    document.body.classList.add('session-verified');
+  } catch (e) {
+    status(e.message, 'error');
+    document.body.classList.add('session-error');
+  }
 }
 $('medicineForm')?.addEventListener('submit', async e => { e.preventDefault(); const form = e.currentTarget; const data = values(form); for (const key of ['unitPrice','stock','reorderLevel']) data[key] = Number(data[key]); try { await request('/medicines', { method: 'POST', body: JSON.stringify(data) }); form.reset(); await loadMedicines(); status('Medicine added to the catalogue.', 'success'); } catch (err) { status(err.message, 'error'); } });
 $('saleForm')?.addEventListener('submit', async e => { e.preventDefault(); const form = e.currentTarget; try { const sale = await request('/sales', { method: 'POST', body: JSON.stringify({ items: [{ medicineId: Number($('saleMedicine').value), quantity: Number(form.elements.quantity.value) }] }) }); status(`Sale ${sale.id} recorded. Total: ${formatMoney(sale.total)}.`, 'success'); form.reset(); await loadSales(); await loadMedicines(); } catch (err) { status(err.message, 'error'); } });

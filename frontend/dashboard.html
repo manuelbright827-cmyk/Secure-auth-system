@@ -6,8 +6,22 @@
     <meta name="theme-color" content="#f5faf7">
     <title>Account overview | Secure Auth System</title>
     <link rel="stylesheet" href="style.css">
-    <script>window.location.replace('pharmacy.html');</script>
-    <script src="dashboard.js?v=admin-email-temp-password-1" defer></script>
+    <script>
+        document.documentElement.style.visibility = 'hidden';
+        fetch('/api/auth/me', { credentials: 'include' })
+            .then(async (response) => ({
+                response,
+                data: await response.json().catch(() => ({}))
+            }))
+            .then(({ response, data }) => {
+                if (!response.ok || !data.user) {
+                    window.location.replace('index.html');
+                    return;
+                }
+                window.location.replace(data.pendingTwoFactor ? 'two-factor.html' : 'pharmacy.html');
+            })
+            .catch(() => window.location.replace('index.html'));
+    </script>
 </head>
 <body class="dashboard-page">
     <header class="dashboard-header">

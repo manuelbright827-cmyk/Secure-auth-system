@@ -1030,6 +1030,27 @@ h1 {
     padding-top: 42px;
 }
 
+.pharmacy-page:not(.session-verified) > * {
+    visibility: hidden;
+}
+.pharmacy-page:not(.session-verified)::before {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: #f5faf7;
+    color: #395458;
+    content: "Checking your secure session…";
+    font-size: 14px;
+    font-weight: 650;
+}
+.pharmacy-page.session-error:not(.session-verified)::before {
+    color: #a83b34;
+    content: "Unable to verify your sign-in. Refresh the page to try again.";
+}
+
 .pharmacy-intro {
     display: flex;
     align-items: center;
