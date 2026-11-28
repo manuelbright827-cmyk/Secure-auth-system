@@ -1,6 +1,7 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const crypto = require('node:crypto');
+const QRCode = require('qrcode');
 const { authenticateUser, findUserById } = require('../services/auth.service');
 const { createUser } = require('../services/user.service');
 const { hashPassword } = require('../services/password.service');
@@ -21,6 +22,12 @@ const {
 } = require('../services/two-factor.service');
 
 const router = express.Router();
+function generateAuthenticatorUri({ issuer, label, secret }) {
+    const encodedLabel = encodeURIComponent(`${issuer}:${label}`);
+    const parameters = new URLSearchParams({ secret, issuer, algorithm: 'SHA1', digits: '6', period: '30' });
+    return `otpauth://totp/${encodedLabel}?${parameters.toString()}`;
+}
+
 async function claimAuthenticatorCounter(userId, counter) {
     const result = await db.query(`
         INSERT INTO two_factor_last_counters (user_id, counter) VALUES (?, ?)
@@ -209,13 +216,30 @@ router.post('/2fa/setup', async (req, res) => {
         req.session.pendingTwoFactorSecret = createAuthenticatorSecret();
     }
 
-    return res.json({
-        issuer: 'Secure Auth System',
-        account: user.email,
-        secret: req.session.pendingTwoFactorSecret,
-        digits: 6,
-        period: 30
-    });
+    const issuer = 'Secure Auth System';
+    const secret = req.session.pendingTwoFactorSecret;
+    const otpauthUri = generateAuthenticatorUri({ issuer, label: user.email, secret });
+
+    try {
+        const qrCode = await QRCode.toDataURL(otpauthUri, {
+            errorCorrectionLevel: 'M',
+            margin: 4,
+            width: 320
+        });
+        res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+        res.set('Pragma', 'no-cache');
+        return res.json({
+            issuer,
+            account: user.email,
+            secret,
+            qrCode,
+            digits: 6,
+            period: 30
+        });
+    } catch (error) {
+        console.error('Could not generate authenticator setup QR code');
+        return res.status(500).json({ message: 'Could not generate the authenticator QR code. Use the manual setup key.' });
+    }
 });
 
 router.post('/2fa/verify-setup', verificationLimiter, async (req, res) => {
@@ -303,17 +327,19 @@ router.post('/2fa/verify', verificationLimiter, async (req, res) => {
 });
 
 router.get('/me', async (req, res) => {
-    if (!req.session.user) {
+    if (!req.session.user && !req.session.pendingTwoFactor) {
         return res.status(401).json({ message: 'Authentication required' });
     }
 
-    const user = await findUserById(req.session.user.id);
+    const accountId = req.session.user?.id || req.session.pendingTwoFactor?.id;
+    const user = await findUserById(accountId);
     if (!user || !user.is_active) {
         req.session.destroy(() => {});
         return res.status(401).json({ message: 'Account not available. Please sign in again.' });
     }
 
     return res.json({
+        pendingTwoFactor: Boolean(req.session.pendingTwoFactor),
         user: {
             id: user.id,
             email: user.email,

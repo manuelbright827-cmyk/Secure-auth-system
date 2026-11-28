@@ -1,4 +1,4 @@
-﻿const api = (path) => `/api/pharmacy${path}`;
+const api = (path) => `/api/pharmacy${path}`;
 const page = document.body.dataset.page;
 const $ = (id) => document.getElementById(id);
 let user = null;
@@ -18,12 +18,97 @@ const moneyFormat = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2,
 const formatMoney = (n) => moneyFormat.format(Number(n) || 0);
 const formatDate = (v) => { if (!v) return '—'; const d = new Date(v); return Number.isNaN(d.getTime()) ? String(v) : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(d); };
 function status(message, tone = '') { const el = $('pageStatus'); if (!el) return; el.textContent = message; el.className = `pharmacy-status${tone ? ` is-${tone}` : ''}`; }
+
+async function showPharmacyTwoFactor() {
+  const panel = $('pharmacyTwoFactor');
+  const message = $('pharmacyTwoFactorMessage');
+  const setupPanel = $('pharmacySetupPanel');
+  const setupForm = $('pharmacySetupForm');
+  const verifyForm = $('pharmacyVerifyForm');
+  const setupCode = $('pharmacySetupCode');
+  const verifyCode = $('pharmacyVerificationCode');
+  if (!panel) return;
+
+  panel.hidden = false;
+  status('Complete authenticator verification to enter the pharmacy.');
+
+  for (const input of [setupCode, verifyCode]) {
+    input?.addEventListener('input', () => {
+      input.value = input.value.replace(/\D/g, '').slice(0, 6);
+    });
+  }
+
+  try {
+    const statusResponse = await fetch('/api/auth/2fa/status', { credentials: 'include' });
+    const statusData = await statusResponse.json();
+    if (!statusResponse.ok) {
+      message.textContent = statusData.message || 'Please sign in again.';
+      message.className = 'message error';
+      return;
+    }
+
+    if (statusData.configured) {
+      verifyForm.hidden = false;
+    } else {
+      const setupResponse = await fetch('/api/auth/2fa/setup', {
+        method: 'POST',
+        credentials: 'include'
+      });
+      const setup = await setupResponse.json();
+      if (!setupResponse.ok) {
+        message.textContent = setup.message || 'Could not start authenticator setup.';
+        message.className = 'message error';
+        return;
+      }
+      $('pharmacyAuthenticatorSecret').textContent = setup.secret;
+      if (setup.qrCode?.startsWith('data:image/png;base64,')) {
+        $('pharmacyAuthenticatorQr').src = setup.qrCode;
+      }
+      setupPanel.hidden = false;
+    }
+  } catch {
+    message.textContent = 'Unable to connect to the server.';
+    message.className = 'message error';
+  }
+
+  setupForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    await submitPharmacyTwoFactor('/api/auth/2fa/verify-setup', setupCode.value.trim(), message);
+  });
+  verifyForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    await submitPharmacyTwoFactor('/api/auth/2fa/verify', verifyCode.value.trim(), message);
+  });
+}
+
+async function submitPharmacyTwoFactor(url, code, message) {
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ code })
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      message.textContent = data.message || 'Verification failed.';
+      message.className = 'message error';
+      return;
+    }
+    message.textContent = data.message || 'Verification successful.';
+    message.className = 'message success';
+    setTimeout(() => location.replace('pharmacy.html'), 500);
+  } catch {
+    message.textContent = 'Unable to connect to the server.';
+    message.className = 'message error';
+  }
+}
 function td(value, className = '') { const el = document.createElement('td'); if (value instanceof Node) el.append(value); else el.textContent = value ?? '—'; if (className) el.className = className; return el; }
 function row(table, values) { const tr = document.createElement('tr'); values.forEach(v => tr.append(v instanceof HTMLTableCellElement ? v : td(v))); table.append(tr); return tr; }
 function empty(table, columns, message) { if (!table) return; const tr = document.createElement('tr'); const cell = td(message, 'empty-state'); cell.colSpan = columns; tr.append(cell); table.replaceChildren(tr); }
 function badge(text, cls = '') { const el = document.createElement('span'); el.className = cls; el.textContent = text; return el; }
 function button(text, handler, danger = false) { const el = document.createElement('button'); el.type = 'button'; el.className = `table-action${danger ? ' is-danger' : ''}`; el.textContent = text; el.addEventListener('click', handler); return el; }
-async function request(path, options = {}) { const res = await fetch(api(path), { credentials: 'include', ...options, headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) } }); const data = await res.json().catch(() => ({})); if (res.status === 401) { location.replace('index.html'); throw new Error('Please sign in again.'); } if (!res.ok) throw new Error(data.message || 'Request failed.'); return data; }
+async function request(path, options = {}) { const res = await fetch(api(path), { credentials: 'include', ...options, headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(options.headers || {}) } }); const raw = await res.text(); let data = {}; try { data = raw ? JSON.parse(raw) : {}; } catch {} if (res.status === 401) { location.replace('index.html'); throw new Error('Please sign in again.'); } if (!res.ok) throw new Error(data.message || `Request failed (HTTP ${res.status}).`); return data; }
 const values = (form) => Object.fromEntries(new FormData(form).entries());
 
 const pageGuides = {
@@ -111,14 +196,18 @@ async function loadMedicines() {
 async function loadSales() { const { sales = [] } = await request('/sales'); const list = $('salesList'); if (!list) return; list.replaceChildren(); sales.forEach(s => row(list, [`#${s.id}`, s.customer_name || 'Walk-in customer', formatDate(s.created_at), formatMoney(s.total), badge('Completed', 'state-badge is-done')])); if (!sales.length) empty(list, 5, 'No sales have been recorded yet.'); }
 async function loadPrescriptions() { const { prescriptions = [] } = await request('/prescriptions'); const list = $('prescriptionList'); if (!list) return; list.replaceChildren(); for (const p of prescriptions) { const pending = p.status === 'pending'; const action = pending ? button('Dispense', async () => { try { await request(`/prescriptions/${p.id}/dispense`, { method: 'POST', body: '{}' }); status(`Prescription ${p.id} dispensed.`, 'success'); await loadPrescriptions(); } catch (e) { status(e.message, 'error'); } }) : '—'; row(list, [`#${p.id}`, p.customer_name || 'Customer not linked', p.prescriber || '—', formatDate(p.created_at), badge(p.status, `state-badge ${pending ? 'is-pending' : 'is-done'}`), action]); } if (!prescriptions.length) empty(list, 6, 'No prescriptions are waiting for review.'); }
 async function loadReport() { const report = await request('/reports'); const counts = { metricTransactions: report.sales?.transactions, metricRevenue: report.sales?.revenue, metricMedicines: report.inventory?.medicines, metricStockUnits: report.inventory?.units, metricLowStock: report.inventory?.low_stock, metricPending: report.pending_prescriptions }; for (const [id, value] of Object.entries(counts)) { const el = $(id); if (el) el.textContent = id === 'metricRevenue' ? formatMoney(value) : numberFormat.format(Number(value) || 0); } const lowCount = $('lowStockCount'); if (lowCount) lowCount.textContent = numberFormat.format(Number(report.inventory?.low_stock) || 0); const lowList = $('lowStockList'); if (lowList) { lowList.replaceChildren(); const items = medicines.filter(m => Number(m.stock) <= Number(m.reorder_level)); items.forEach(m => row(lowList, [m.name, m.sku, numberFormat.format(Number(m.stock) || 0), numberFormat.format(Number(m.reorder_level) || 0), badge('Reorder', 'stock-badge is-low')])); if (!items.length) empty(lowList, 5, 'All listed medicines are above their reorder level.'); } }
-async function loadAdmin() { const { users = [] } = await request('/admin/users'); const list = $('userList'); if (list) { list.replaceChildren(); for (const u of users) { const select = document.createElement('select'); ['pharmacist','cashier','manager','admin'].forEach(role => { const op = new Option(role[0].toUpperCase() + role.slice(1), role); op.selected = role === u.role; select.append(op); }); select.addEventListener('change', async () => { try { await request(`/admin/users/${u.id}/role`, { method: 'PATCH', body: JSON.stringify({ role: select.value }) }); status(`Role updated for ${u.email}.`, 'success'); await loadAdmin(); } catch (e) { status(e.message, 'error'); } }); const control = u.role === 'administrator' ? badge('Primary administrator', 'state-badge') : select; const remove = String(u.id) === String(user.id) || u.role === 'administrator' ? '—' : button('Archive and delete', async () => { if (!confirm(`Archive and delete ${u.email}?`)) return; try { await request(`/admin/users/${u.id}`, { method: 'DELETE' }); await loadAdmin(); status('Staff account archived and deleted.', 'success'); } catch (e) { status(e.message, 'error'); } }, true); row(list, [u.email, badge(u.role, 'state-badge'), control, remove]); } if (!users.length) empty(list, 4, 'No staff accounts found.'); }
+async function loadAdmin() { const { users = [] } = await request('/admin/users'); const list = $('userList'); if (list) { list.replaceChildren(); for (const u of users) { const select = document.createElement('select'); ['pharmacist','cashier','manager','admin'].forEach(role => { const op = new Option(role[0].toUpperCase() + role.slice(1), role); op.selected = role === u.role; select.append(op); }); select.addEventListener('change', async () => { try { await request(`/admin/users/${u.id}/role`, { method: 'PATCH', body: JSON.stringify({ role: select.value }) }); status(`Role updated for ${u.email}.`, 'success'); await loadAdmin(); } catch (e) { status(e.message, 'error'); } }); const control = u.role === 'administrator' ? badge('Primary administrator', 'state-badge') : select; const remove = String(u.id) === String(user.id) || u.role === 'administrator' ? '—' : button('Archive and delete', async () => { if (!confirm(`Archive and delete ${u.email}?`)) return; try { await request(`/admin/users/${u.id}`, { method: 'DELETE' }); await loadAdmin(); status('Staff account archived and deleted.', 'success'); } catch (e) { status(e.message, 'error'); } }, true); const account = document.createElement('div'); const email = document.createElement('strong'); email.textContent = u.email; const details = document.createElement('small'); details.textContent = `${Boolean(u.is_active) ? 'Active' : 'Inactive'} · ${u.two_factor_enabled ? '2FA enabled' : '2FA not enabled'} · Created ${formatDate(u.created_at)}`; account.append(email, document.createElement('br'), details); row(list, [account, badge(u.role, 'state-badge'), control, remove]); } if (!users.length) empty(list, 4, 'No staff accounts found.'); }
   const logs = await request('/admin/audit-logs'); const auditList = $('auditList'); if (auditList) { auditList.replaceChildren(); (logs.auditLogs || []).forEach(x => row(auditList, [formatDate(x.created_at), x.action, x.actor_role || x.role || 'System', x.result || 'Recorded'])); if (!logs.auditLogs?.length) empty(auditList, 4, 'No security events have been recorded yet.'); }
 }
-async function loadBackups() { const list = $('backupList'); if (!list) return; list.replaceChildren(); try { const data = await request('/admin/backups'); for (const b of data.backups || []) { const action = data.storage === 'local' ? button('Restore', async () => { if (!confirm(`Restore ${b.name}? This replaces current local database records.`)) return; try { const result = await request('/admin/backups/restore', { method: 'POST', body: JSON.stringify({ name: b.name }) }); status(result.message, 'success'); } catch (e) { status(e.message, 'error'); } }) : '—'; row(list, [b.name, formatDate(b.createdAt), b.size ? `${numberFormat.format(b.size)} bytes` : '—', action]); } if (!data.backups?.length) empty(list, 4, data.storage === 'cloud' ? 'No cloud backups were found in the Google Drive folder configured for this deployment. Another host may be using a different Drive account or folder.' : 'No local backups are available. Create one to start a recovery history.'); } catch (e) { empty(list, 4, e.message); } }
+async function loadBackups() { const list = $('backupList'); if (!list) return; list.replaceChildren(); try { const data = await request('/admin/backups'); for (const b of data.backups || []) { const action = data.storage === 'local' ? button('Restore', async () => { if (!confirm(`Restore ${b.name}? This replaces current local database records.`)) return; try { const result = await request('/admin/backups/restore', { method: 'POST', body: JSON.stringify({ name: b.name }) }); status(result.message, 'success'); } catch (e) { status(e.message, 'error'); } }) : '—'; row(list, [b.name, formatDate(b.createdAt), b.size ? `${numberFormat.format(b.size)} bytes` : '—', action]); } if (!data.backups?.length) empty(list, 4, data.storage === 'cloud' ? 'No cloud backups were found in the Google Drive folder configured for this deployment. Another host may be using a different Drive account or folder.' : 'No local backups are available. Create one to start a recovery history.'); } catch (e) { empty(list, 4, 'Google Drive backup access failed. Reauthorize the Google Drive connection configured for this deployment.'); } }
 
 async function init() {
   try {
     const response = await fetch('/api/auth/me', { credentials: 'include' }); const data = await response.json().catch(() => ({})); if (!response.ok || !data.user) { location.replace('index.html'); return; }
+    if (data.pendingTwoFactor) {
+      await showPharmacyTwoFactor();
+      return;
+    }
     user = data.user; const role = user.role; const allowed = permissions[role] || [];
     if (!allowed.includes(page)) { status('You are not authorized to view this page.', 'error'); location.replace('pharmacy.html?denied=1'); return; }
     $('roleBadge').textContent = role;

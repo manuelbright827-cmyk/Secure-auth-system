@@ -47,6 +47,19 @@ test('all pharmacy pages exist and navigate through the shared page shell', () =
     }
 });
 
+test('password sign-in opens the pharmacy before authenticator verification', () => {
+    const loginScript = read('frontend/script.js');
+    const pharmacyScript = read('frontend/pharmacy.js');
+    const pharmacyHtml = read('frontend/pharmacy.html');
+    const accountDashboard = read('frontend/dashboard.html');
+    assert.match(loginScript, /window\.location\.href = 'pharmacy\.html'/);
+    assert.doesNotMatch(loginScript, /window\.location\.href = 'two-factor\.html'/);
+    assert.match(pharmacyScript, /showPharmacyTwoFactor/);
+    assert.match(pharmacyScript, /data\.pendingTwoFactor/);
+    assert.match(pharmacyHtml, /id="pharmacyTwoFactor"/);
+    assert.match(accountDashboard, /window\.location\.replace\('pharmacy\.html'\)/);
+});
+
 test('frontend permissions match pharmacy roles and restrict admin pages', () => {
     const source = read('frontend/pharmacy.js');
     const match = source.match(/const permissions = (\{[\s\S]*?\n\});/);
@@ -81,6 +94,12 @@ test('Admin Users frontend uses the protected production pharmacy API path', () 
     assert.match(source, /request\('\/admin\/users'\)/);
     assert.match(source, /request\(`\/admin\/users\/\$\{u\.id\}\/role`/);
     assert.match(source, /\/api\/pharmacy/);
+    assert.match(source, /u\.is_active/);
+    assert.match(source, /u\.two_factor_enabled/);
+    assert.match(source, /u\.created_at/);
+    const routes = read('backends/routes/pharmacy.routes.js');
+    assert.match(routes, /SELECT id,email,role,is_active,two_factor_enabled,created_at FROM users ORDER BY id/);
+    assert.doesNotMatch(routes, /SELECT[^;]*password_hash[^;]*FROM users ORDER BY id/);
 });
 
 test('Vercel health response only classifies its active database provider', () => {
@@ -99,7 +118,7 @@ test('Vercel deployment excludes local secrets, database files and private worki
 
 test('local API routes respond and reject anonymous access', () => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pharmacy-api-smoke-'));
-    const env = { ...process.env, NODE_ENV: 'test', SESSION_SECRET: 'deployment-smoke-test-secret', PASSWORD_PEPPER: 'deployment-smoke-test-pepper', DATABASE_PATH: path.join(tempDir, 'smoke.db') };
+    const env = { ...process.env, NODE_ENV: 'test', SESSION_SECRET: 'deployment-smoke-test-secret', PASSWORD_PEPPER: 'deployment-smoke-test-pepper', LOCAL_API_PROXY_ORIGIN: '', DATABASE_PATH: path.join(tempDir, 'smoke.db') };
     delete env.VERCEL;
     const script = String.raw`
       const db = require('./backends/config/database');

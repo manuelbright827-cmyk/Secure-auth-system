@@ -156,6 +156,31 @@ h1 {
     line-height: 1.6;
 }
 
+.authenticator-qr-frame {
+    display: grid;
+    place-items: center;
+    min-height: 328px;
+    margin: 0 auto 20px;
+}
+
+.authenticator-qr {
+    display: block;
+    width: min(320px, 100%);
+    height: auto;
+    padding: 8px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+    image-rendering: pixelated;
+}
+
+.qr-fallback-message {
+    color: #4b5563;
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: center;
+}
+
 .authenticator-key {
     display: grid;
     gap: 10px;
@@ -1938,3 +1963,72 @@ h1 {
 .dashboard-page .admin-primary-button:hover { background: linear-gradient(135deg, #108a74, #066958); }
 .dashboard-page .logout-button:hover,
 .dashboard-page .subtle-button:hover { border-color: #b9e2d2; background: #f5fbf8; }
+
+
+/* Argon2id storage inspection panel */
+.password-inspection-panel { margin-top: 24px; padding: 22px; border: 1px solid #dce8e4; border-radius: 15px; background: linear-gradient(145deg, #fbfdfc, #f5faf8); }
+.password-inspection-heading { align-items: flex-start; margin-bottom: 18px; }
+.password-inspection-heading h3 { margin: 0 0 7px; color: #172d35; font-size: 20px; }
+.password-inspection-heading h3 span { color: #11816d; font-size: .78em; font-weight: 600; }
+.password-inspection-heading .section-description { max-width: 650px; margin: 0; }
+.hash-inspection-label, .hash-record-state { display: inline-flex; align-items: center; padding: 6px 9px; border: 1px solid #d9e9e2; border-radius: 999px; background: #f0f8f4; color: #387564; font-size: 10px; font-weight: 750; letter-spacing: .08em; white-space: nowrap; }
+.hash-record-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.hash-record { min-width: 0; padding: 17px; border: 1px solid #e1e9e7; border-radius: 12px; background: #fff; box-shadow: 0 3px 12px rgba(30, 59, 67, .035); }
+.hash-record-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+.hash-record-kicker { margin: 0 0 4px; color: #81918f; font-size: 10px; font-weight: 750; letter-spacing: .1em; }
+.hash-record-header h4 { margin: 0; color: #18343a; font-size: 17px; }
+.hash-record-metadata { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 15px; margin: 0; }
+.hash-record-metadata > div { min-width: 0; }
+.hash-record-metadata dt, .hash-record-output > span { margin-bottom: 4px; color: #7b898e; font-size: 11px; font-weight: 600; }
+.hash-record-metadata dd { margin: 0; color: #253c43; font-size: 12px; font-weight: 650; overflow-wrap: anywhere; }
+.hash-record-metadata code { color: #255f56; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; }
+.hash-record-output { display: grid; gap: 7px; margin-top: 16px; padding: 11px 12px; border: 1px solid #e5ebee; border-radius: 9px; background: #f6f8fa; }
+.hash-record-output > span { margin: 0; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; }
+.hash-record-output code { display: block; color: #243b50; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; line-height: 1.65; overflow-wrap: anywhere; word-break: break-all; }
+.hash-security-note { margin-top: 15px; padding: 12px 14px; border-left: 3px solid #62a991; border-radius: 0 8px 8px 0; background: #f2f8f5; }
+.hash-security-note strong { color: #285a4d; font-size: 12px; }
+.hash-security-note p { margin: 4px 0 0; color: #637570; font-size: 12px; line-height: 1.55; }
+@media (max-width: 720px) { .hash-record-grid { grid-template-columns: 1fr; } .password-inspection-panel { padding: 17px; } }
+.pharmacy-two-factor {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: rgba(16, 48, 52, 0.72);
+    backdrop-filter: blur(8px);
+}
+.pharmacy-two-factor[hidden] { display: none; }
+.pharmacy-two-factor-card {
+    width: min(520px, 100%);
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    padding: 32px;
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 24px 70px rgba(15, 48, 52, 0.28);
+    text-align: center;
+}
+.pharmacy-two-factor-card .logo { margin: 0 auto 12px; }
+.pharmacy-two-factor-card .eyebrow { margin-bottom: 8px; }
+.pharmacy-two-factor-card h2 { margin: 0 0 12px; color: #19363c; }
+.pharmacy-two-factor-card form { margin-top: 18px; text-align: left; }
+.pharmacy-two-factor-card form label { display: block; margin-bottom: 8px; color: #395458; font-weight: 700; }
+.pharmacy-two-factor-card form input {
+    width: 100%;
+    height: 46px;
+    margin-bottom: 12px;
+    padding: 0 12px;
+    border: 1px solid #d4dfdd;
+    border-radius: 8px;
+    font-size: 16px;
+}
+.pharmacy-two-factor-card .authenticator-qr-frame { min-height: 320px; }
+@media (max-width: 600px) {
+    .pharmacy-two-factor { padding: 12px; }
+    .pharmacy-two-factor-card { max-height: calc(100vh - 24px); padding: 22px 18px; }
+    .pharmacy-two-factor-card .authenticator-qr-frame { min-height: 220px; }
+    .pharmacy-two-factor-card .authenticator-qr { width: 220px; height: 220px; }
+}

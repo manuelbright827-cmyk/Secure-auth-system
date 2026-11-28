@@ -71,7 +71,7 @@ if (loginForm) {
             message.className = 'message success';
 
             setTimeout(() => {
-                window.location.href = 'two-factor.html';
+                window.location.href = 'pharmacy.html';
             }, 700);
 
         } catch (error) {
@@ -88,9 +88,17 @@ if (setupForm && twoFactorForm) {
     const setupCode = document.getElementById('setupCode');
     const verificationCode = document.getElementById('verificationCode');
     const secretElement = document.getElementById('authenticatorSecret');
+    const qrElement = document.getElementById('authenticatorQr');
+    const qrFallbackMessage = document.getElementById('qrFallbackMessage');
     const subtitle = document.getElementById('twoFactorSubtitle');
     const stageMessage = document.getElementById('stageMessage');
     const copySecret = document.getElementById('copySecret');
+
+    qrElement.addEventListener('error', () => {
+        qrElement.hidden = true;
+        qrElement.removeAttribute('src');
+        qrFallbackMessage.hidden = false;
+    });
 
     async function initializeAuthenticatorStage() {
         try {
@@ -122,6 +130,12 @@ if (setupForm && twoFactorForm) {
             }
 
             secretElement.textContent = setup.secret;
+            if (typeof setup.qrCode === 'string' && setup.qrCode.startsWith('data:image/png;base64,')) {
+                qrElement.src = setup.qrCode;
+                qrElement.hidden = false;
+            } else {
+                qrFallbackMessage.hidden = false;
+            }
             setupPanel.hidden = false;
         } catch (error) {
             console.error(error);
@@ -163,7 +177,7 @@ if (setupForm && twoFactorForm) {
                 setupCode.disabled = true;
                 setupForm.querySelector('button[type="submit"]').disabled = true;
                 setTimeout(() => {
-                    window.location.href = 'dashboard.html';
+                    window.location.href = 'pharmacy.html';
                 }, 900);
             }
         } catch (error) {
@@ -191,7 +205,7 @@ if (setupForm && twoFactorForm) {
                 verificationCode.disabled = true;
                 twoFactorForm.querySelector('button[type="submit"]').disabled = true;
                 setTimeout(() => {
-                    window.location.href = 'dashboard.html';
+                    window.location.href = 'pharmacy.html';
                 }, 700);
             }
         } catch (error) {
