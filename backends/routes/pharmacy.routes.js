@@ -4,7 +4,7 @@ const { hashPassword } = require('../services/password.service');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createBackup, createPostgresBackup } = require('../services/backup.service');
-const { listDriveBackups } = require('../services/google-drive.service');
+const { listDriveBackups, getDriveBackupErrorMessage } = require('../services/google-drive.service');
 
 const router = express.Router();
 const roles = {
@@ -226,7 +226,7 @@ router.get('/admin/backups', requireRole('admin'), async (_req, res) => {
             return res.json({ storage: 'cloud', backups: backups.map((backup) => ({ name: backup.name, id: backup.id, createdAt: backup.createdTime, size: Number(backup.size) || null })) });
         } catch (error) {
             console.error('Cloud backup listing failed:', error.message);
-            return res.status(503).json({ message: 'Google Drive backup access failed. Reauthorize the Google Drive connection configured for this deployment.' });
+            return res.status(503).json({ message: getDriveBackupErrorMessage(error) });
         }
     }
     const directory = path.resolve(path.join(__dirname, '..', '..'), process.env.BACKUP_DIRECTORY || 'backups');
@@ -250,7 +250,7 @@ router.post('/admin/backups', requireRole('admin'), async (req, res) => {
             return res.status(201).json({ backup: uploaded.name, message: 'Encrypted cloud backup created.' });
         } catch (error) {
             console.error('Cloud backup creation failed:', error.message);
-            return res.status(503).json({ message: 'Google Drive backup access failed. Reauthorize the Google Drive connection configured for this deployment.' });
+            return res.status(503).json({ message: getDriveBackupErrorMessage(error) });
         }
     }
     const filePath = await createBackup();

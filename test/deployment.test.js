@@ -117,6 +117,13 @@ test('Admin Users frontend uses the protected production pharmacy API path', () 
     assert.doesNotMatch(routes, /SELECT[^;]*password_hash[^;]*FROM users ORDER BY id/);
 });
 
+test('Users page identifies password hash examples as synthetic', () => {
+    const usersPage = read('frontend/users.html');
+    assert.match(usersPage, /ILLUSTRATIVE RECORDS/);
+    assert.match(usersPage, /synthetic records are illustrative only/i);
+    assert.match(usersPage, /pepper remains server-side and is never displayed/i);
+});
+
 test('Vercel health response only classifies its active database provider', () => {
     const source = read('api/health.js');
     assert.match(source, /provider/);

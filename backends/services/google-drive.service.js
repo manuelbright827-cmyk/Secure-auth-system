@@ -125,6 +125,38 @@ function getEncryptionKey() {
     return Buffer.from(value, 'hex');
 }
 
+function getDriveBackupErrorMessage(error) {
+    const message = String(error?.message || '');
+
+    if (/Set GOOGLE_DRIVE_FOLDER_ID/.test(message)) {
+        return 'Google Drive backups are not configured: set GOOGLE_DRIVE_FOLDER_ID in Vercel Production and redeploy.';
+    }
+    if (/GOOGLE_DRIVE_CLIENT_SECRET_FILE|OAuth JSON|OAuth client file configured/.test(message)) {
+        return 'Google Drive OAuth client configuration is missing or invalid. Check GOOGLE_DRIVE_CLIENT_ID and GOOGLE_DRIVE_CLIENT_SECRET in Vercel Production, then redeploy.';
+    }
+    if (/no refresh token|google-drive-token\.json|GOOGLE_DRIVE_REFRESH_TOKEN/.test(message)) {
+        return 'Google Drive authorization is missing. Reauthorize the same Google OAuth app and update GOOGLE_DRIVE_REFRESH_TOKEN in Vercel Production.';
+    }
+
+    const refreshStatus = message.match(/Google Drive token refresh failed \(HTTP (\d{3})\)/);
+    if (refreshStatus && ['400', '401', '403'].includes(refreshStatus[1])) {
+        return 'Google Drive authorization was rejected or expired. Reauthorize the same Google OAuth app, update GOOGLE_DRIVE_REFRESH_TOKEN in Vercel Production, and redeploy.';
+    }
+
+    const driveStatus = message.match(/Google Drive API request failed \(HTTP (\d{3})\)/);
+    if (driveStatus?.[1] === '401') {
+        return 'Google Drive authorization is no longer accepted. Reauthorize the same Google OAuth app and update GOOGLE_DRIVE_REFRESH_TOKEN in Vercel Production.';
+    }
+    if (driveStatus?.[1] === '403') {
+        return 'Google Drive denied access. Check that the Drive API is enabled, the OAuth app has Drive access, and the authorized Google account can access the configured backup folder.';
+    }
+    if (driveStatus?.[1] === '404') {
+        return 'The configured Google Drive backup folder was not found or is not accessible. Check GOOGLE_DRIVE_FOLDER_ID and folder sharing in Vercel Production.';
+    }
+
+    return 'Google Drive backup access failed. Check the Vercel function logs for the specific OAuth or Drive API error.';
+}
+
 async function driveRequest(url, options = {}) {
     const token = await getAccessToken();
     const response = await fetch(url, {
@@ -243,5 +275,6 @@ module.exports = {
     loadClientCredentials,
     uploadBackup,
     uploadBackupBuffer,
-    listDriveBackups
+    listDriveBackups,
+    getDriveBackupErrorMessage
 };
